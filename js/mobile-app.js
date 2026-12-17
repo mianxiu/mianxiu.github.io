@@ -99,7 +99,7 @@ async function initMobileApp() {
             '<div class="m-home-card"></div><section class="m-last"><span>LAST<br>POST</span><div><time>' + last + '</time><small>「 2018 」.dilemma</small></div></section>' +
             '<div class="m-triangle">' + icon('triangle.svg') + '</div><div class="m-squiggle">' + icon('squiggle.svg') + '</div>' +
             '<section class="m-profile"><div class="m-avatar"><img src="' + asset('avatar.png') + '" alt="mianxiu"></div><strong>mianxiu</strong><div>1994</div><p>something was wrong...</p>' +
-            '<div class="m-social"><a href="https://github.com/mianxiu" aria-label="GitHub">' + socialIcon('blue.svg', ['githubIcon/L_1.svg', 'githubIcon/L_2.svg', 'githubIcon/head.svg', 'githubIcon/L_3.svg', 'githubIcon/body.svg']) + '</a><button data-action="menu" aria-label="更多">' + socialIcon('yellow.svg', ['more/1.svg', 'more/2.svg']) + '</button><a href="mailto:mianxiu@mianxiu.me" aria-label="电子邮件">' + socialIcon('red.svg', ['mail/block.svg', 'mail/line.svg']) + '</a></div></section>' +
+            '<div class="m-social"><a href="https://github.com/mianxiu" aria-label="GitHub">' + socialIcon('blue.svg', ['githubIcon/L_1.svg', 'githubIcon/L_2.svg', 'githubIcon/head.svg', 'githubIcon/L_3.svg', 'githubIcon/body.svg']) + '</a><button data-action="menu" aria-label="更多">' + socialIcon('yellow.svg', ['more/1.svg', 'more/2.svg']) + '</button><a href="#" data-contact aria-label="发送邮件">' + socialIcon('red.svg', ['mail/block.svg', 'mail/line.svg']) + '</a></div></section>' +
             '</div><footer class="m-copyright">© ' + new Date().getFullYear() + ' MIANXIU | POWERED BY MIXXO</footer></div>'
     }
 
@@ -233,7 +233,7 @@ async function initMobileApp() {
                 const doc = await load('/about/index.html?v=' + encodeURIComponent(jsVersion))
                 if (id !== state.renderId) return
                 root.innerHTML = header('About') + '<main class="m-about"><h2>我</h2>' + doc.body.innerHTML + '<section><h2>Computer</h2><div class="m-computer-placeholder" aria-label="设备信息待补充"></div></section></main>'
-            } else if (route === 'links') root.innerHTML = header('Link') + '<main class="m-links"><a href="https://github.com/mianxiu">GitHub · mianxiu</a><a href="mailto:mianxiu@mianxiu.me">mianxiu@mianxiu.me</a></main>'
+            } else if (route === 'links') root.innerHTML = header('Link') + '<main class="m-links"><a href="https://github.com/mianxiu">GitHub · mianxiu</a><a href="#" data-contact="show">发送邮件</a></main>'
             else root.innerHTML = home()
             if (id !== state.renderId) return
             stopTriangle()
