@@ -21,12 +21,12 @@ function eventTarget(extra = {}) {
 
 function harness() {
     const frames = new Map(), observers = new Set()
-    let id = 0, paints = 0
+    let id = 0, paints = 0, vertexX
     const window = eventTarget()
     const body = { parentElement: null, clientWidth: 1280, clientHeight: 780 }
     const document = eventTarget({ hidden: false, body })
     const context = {
-        clearRect() { paints++ }, beginPath() {}, moveTo() {}, lineTo() {},
+        clearRect() { paints++ }, beginPath() {}, moveTo(x) { vertexX = x }, lineTo() {},
         closePath() {}, stroke() {}, fill() {}, fillRect() {}
     }
     function element() {
@@ -58,7 +58,7 @@ function harness() {
     vm.createContext(sandbox)
     return {
         sandbox, frames, observers, document, window, outline, shadow, visual, progress, label, stylesheet,
-        paints: () => paints,
+        paints: () => paints, vertexX: () => vertexX,
         tick(time) { const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(fn => fn(time)) },
         mutate() { for (const observer of [...observers]) observer.fn() }
     }
@@ -91,8 +91,23 @@ home.tick(80)
 home.window.emit('mousemove', { clientX: 100, clientY: 100 })
 assert.equal(home.paints(), hiddenPaints)
 home.outline.visible = true
+// The MIANXIU click calls triangle() before the visibility observer fires.
+const beforeReturn = home.vertexX()
+home.sandbox.triangle()
+assert.equal(home.vertexX(), beforeReturn, 'returning home preserves the drifting outline')
 home.mutate()
 home.mutate()
+assert.equal(home.frames.size, 1)
+const offset = canvas => parseFloat(canvas.style.transform.slice('translate('.length))
+home.tick(5000)
+assert.equal(offset(home.shadow), 19, 'hidden time must not advance the parallax')
+assert.ok(home.vertexX() > beforeReturn, 'drift continues from the previous shape')
+home.tick(5016)
+assert.ok(offset(home.shadow) > 19 && offset(home.shadow) < 30, 'ease towards the pointer seen in Gallery')
+assert.ok(Math.abs(offset(home.outline) + offset(home.shadow) * .4) < 1e-6, 'both layers move together')
+home.window.emit('mousemove', { clientX: 101, clientY: 101 })
+for (let t = 5032; t < 6000; t += 16) home.tick(t)
+assert.equal(offset(home.shadow), (1280 - 101) * .05, 'settle at the latest position')
 assert.equal(home.frames.size, 1)
 home.document.hidden = true
 home.document.emit('visibilitychange')

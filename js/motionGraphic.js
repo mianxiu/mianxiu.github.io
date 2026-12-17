@@ -1,8 +1,12 @@
 // Keep a single desktop home animation, even after repeated navigation.
 function triangle() {
-    if (triangle.stop) triangle.stop()
     const outline = document.querySelector('#triangle')
     const shadow = document.querySelector('#gray')
+    // Navigation hides the same canvases. Their observer resumes the existing drift.
+    if (triangle.stop) {
+        if (triangle.stop.outline === outline && triangle.stop.shadow === shadow) return triangle.stop
+        triangle.stop()
+    }
     if (!outline || !shadow) return
 
     const outlineCtx = outline.getContext('2d')
@@ -10,6 +14,7 @@ function triangle() {
     const original = [60, 15, 155, 248, 404, 241]
     let points = original.slice(), target = getRandom(original, [-1, 1]), age = 0
     let frame = null, active = false, lastPaint = null, pointer = null
+    let dx = 0, dy = 0, resume = null
 
     function draw(context, canvas, vertices, fill) {
         context.clearRect(0, 0, canvas.width, canvas.height)
@@ -32,7 +37,7 @@ function triangle() {
         cancelAnimationFrame(frame)
         frame = null
         lastPaint = null
-        pointer = null
+        resume = { dx, dy, start: null }
     }
 
     function tick(time) {
@@ -42,11 +47,24 @@ function triangle() {
 
         // Coalesce pointer input into one transform update per animation frame.
         if (pointer) {
-            const width = document.body.clientWidth
-            const height = document.body.clientHeight
-            shadow.style.transform = 'translate(' + (width - pointer.x) * .05 + 'px,' + (height - pointer.y) * .02 + 'px)'
-            outline.style.transform = 'translate(' + (pointer.x - width) * .02 + 'px,' + (pointer.y - height) * .005 + 'px)'
-            pointer = null
+            const x = document.body.clientWidth - pointer.x
+            const y = document.body.clientHeight - pointer.y
+            // Blend from the last visible offsets to the live pointer, even if it
+            // first moves after home is already visible. Normal tracking stays direct.
+            if (resume) {
+                if (resume.start === null) resume.start = time
+                const t = Math.min(1, (time - resume.start) / 280)
+                const mix = t * t * (3 - 2 * t)
+                dx = resume.dx + (x - resume.dx) * mix
+                dy = resume.dy + (y - resume.dy) * mix
+                if (t === 1) resume = null
+            } else {
+                dx = x
+                dy = y
+            }
+            shadow.style.transform = 'translate(' + dx * .05 + 'px,' + dy * .02 + 'px)'
+            outline.style.transform = 'translate(' + -dx * .02 + 'px,' + -dy * .005 + 'px)'
+            if (!resume) pointer = null
         }
 
         // The subtle outline drift needs only 30 paints/s; use elapsed time to preserve speed.
@@ -78,7 +96,7 @@ function triangle() {
     }
 
     function mousemove(event) {
-        if (active) pointer = { x: event.clientX, y: event.clientY }
+        pointer = { x: event.clientX, y: event.clientY }
     }
 
     const observer = new MutationObserver(sync)
@@ -101,7 +119,7 @@ function triangle() {
         document.removeEventListener('visibilitychange', sync)
         if (triangle.stop === stop) triangle.stop = null
     }
-    triangle.stop = stop
+    triangle.stop = Object.assign(stop, { outline, shadow })
     draw(shadowCtx, shadow, [47, 73, 176, 297, 377, 209], true)
     draw(outlineCtx, outline, points, false)
     sync()
